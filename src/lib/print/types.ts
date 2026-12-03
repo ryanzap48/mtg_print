@@ -3,6 +3,8 @@ export type Quality = 'jpeg' | 'png'
 export type CutMarkStyle = 'none' | 'marks' | 'grid'
 /** Gap between cards, in millimetres. */
 export type CardGap = 0 | 0.2 | 0.3 | 1
+/** Which edge a duplex printer flips the sheet over; decides how the back page is mirrored. */
+export type FlipEdge = 'long' | 'short'
 
 export interface PrintOptions {
   paper: PaperSize
@@ -18,6 +20,9 @@ export interface PrintOptions {
   /** Append a text page listing the decklist. */
   printDecklist: boolean
   gapMm: CardGap
+  /** Follow each page of fronts with a page of backs, for duplex printing. */
+  doubleSided: boolean
+  flipEdge: FlipEdge
 }
 
 export const DEFAULT_PRINT_OPTIONS: PrintOptions = {
@@ -30,4 +35,6 @@ export const DEFAULT_PRINT_OPTIONS: PrintOptions = {
   skipSideboard: false,
   printDecklist: false,
   gapMm: 0,
+  doubleSided: false,
+  flipEdge: 'long',
 }

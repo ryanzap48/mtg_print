@@ -1,5 +1,12 @@
 import { useEffect, useRef } from 'react'
-import type { CardGap, CutMarkStyle, PaperSize, PrintOptions, Quality } from '../../lib/print/types'
+import type {
+  CardGap,
+  CutMarkStyle,
+  FlipEdge,
+  PaperSize,
+  PrintOptions,
+  Quality,
+} from '../../lib/print/types'
 import { CARD_H_MM, CARD_W_MM, MM_TO_PT, PAPER_ORDER, PAPER_PT, pageGeometry } from '../../lib/print/geometry'
 import { useScrollLock } from '../../hooks/useScrollLock'
 
@@ -169,7 +176,30 @@ export function PrintOptionsDialog({
               label="Print decklist"
               hint="Adds a text page at the end listing every card, quantity, set and collector number."
             />
+            <Toggle
+              checked={options.doubleSided}
+              onChange={(v) => set('doubleSided', v)}
+              label="Double-sided"
+              hint="Adds a page of card backs after each page of fronts, for your printer's two-sided setting. Double-faced cards get their real back face instead of a Magic card back."
+            />
           </div>
+
+          {options.doubleSided && (
+            <Field label="Flip on" className="sm:col-span-2">
+              <Segmented<FlipEdge>
+                value={options.flipEdge}
+                onChange={(flipEdge) => set('flipEdge', flipEdge)}
+                columns={2}
+                items={[
+                  { value: 'long', label: 'Long edge' },
+                  { value: 'short', label: 'Short edge' },
+                ]}
+              />
+              <Hint>
+                Match the two-sided setting in your print dialog. Long edge is the usual default.
+              </Hint>
+            </Field>
+          )}
         </div>
 
         <div
@@ -181,6 +211,13 @@ export function PrintOptionsDialog({
             size” or 100%, not “Fit to page”. Fitting silently shrinks the sheet and the cards
             will not fit sleeves.
           </p>
+          {options.doubleSided && (
+            <p className="mt-2">
+              <strong style={{ color: 'var(--text)' }}>Double-sided:</strong> turn on two-sided
+              printing and pick the same flip edge as above. Some printers shift the back by a
+              millimetre or two, so print one sheet and check it against a light before the rest.
+            </p>
+          )}
           <button
             type="button"
             className="btn btn-ghost mt-3 w-full px-3 py-2 text-xs sm:w-auto"

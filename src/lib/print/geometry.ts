@@ -1,4 +1,4 @@
-import type { CardGap, PaperSize } from './types'
+import type { CardGap, FlipEdge, PaperSize } from './types'
 
 export const MM_TO_PT = 72 / 25.4
 
@@ -88,4 +88,20 @@ export function cellOrigin(geo: PageGeometry, index: number): { x: number; y: nu
     x: geo.marginX + col * (CARD_W_PT + geo.gap),
     y: geo.pageH - geo.marginY - (row + 1) * CARD_H_PT - row * geo.gap,
   }
+}
+
+/**
+ * The cell on the back page that sits behind front cell `index` once a duplex printer has
+ * turned the sheet over. The grid is centred, so mirroring the index mirrors the position.
+ *
+ * Long edge: the sheet turns like a book page, so columns swap left for right. Short edge: it
+ * turns top over bottom, so rows swap instead (and the art is drawn rotated 180 degrees so the
+ * back still reads upright when the cut card is turned over sideways).
+ */
+export function backCellIndex(geo: PageGeometry, index: number, flipEdge: FlipEdge): number {
+  const col = index % geo.cols
+  const row = Math.floor(index / geo.cols)
+  return flipEdge === 'short'
+    ? (geo.rows - 1 - row) * geo.cols + col
+    : row * geo.cols + (geo.cols - 1 - col)
 }

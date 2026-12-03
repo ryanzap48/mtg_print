@@ -7,7 +7,16 @@ export interface PrintSlot {
   name: string
   imageUrl: string
   face: 'front' | 'back'
+  /** Printed behind this slot when double-sided printing is on. */
+  backImageUrl?: string
 }
+
+/**
+ * Scryfall's standard Magic card back, 744x1040 like the card PNGs, served with open CORS.
+ * Used behind every card that has no printed back face of its own.
+ */
+export const STANDARD_CARD_BACK =
+  'https://backs.scryfall.io/png/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.png'
 
 /** The image set for one face, or undefined if that face does not exist. */
 function faceUris(card: ScryfallCard, face: Face) {
@@ -77,8 +86,14 @@ export interface SlotSource {
  * Flattens the deck into the ordered list of images that will actually be printed: `qty`
  * copies of each card, with a double-faced card's back following immediately after its front
  * so the two land next to each other on the sheet.
+ *
+ * Double-sided, each copy is one slot instead: the back face (or the standard card back)
+ * rides along as `backImageUrl` and is printed on the reverse of the sheet.
  */
-export function buildSlots(sources: SlotSource[]): PrintSlot[] {
+export function buildSlots(
+  sources: SlotSource[],
+  { doubleSided = false }: { doubleSided?: boolean } = {},
+): PrintSlot[] {
   const slots: PrintSlot[] = []
   for (const { entryKey, qty, card } of sources) {
     const front = printImage(card, 'front')
@@ -91,8 +106,9 @@ export function buildSlots(sources: SlotSource[]): PrintSlot[] {
         name: faceName(card, 'front'),
         imageUrl: front,
         face: 'front',
+        ...(doubleSided && { backImageUrl: back ?? STANDARD_CARD_BACK }),
       })
-      if (back) {
+      if (back && !doubleSided) {
         slots.push({
           id: `${entryKey}:${copy}:back`,
           entryKey,

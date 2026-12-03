@@ -11,6 +11,19 @@ import { toPdfFile } from '../lib/share/share'
 import type { PrintOptions } from '../lib/print/types'
 import type { PrintSlot } from '../lib/deck/slots'
 import type { ScryfallCard } from '../lib/scryfall/types'
+import type { WorkerSlot } from '../workers/pdf.worker'
+
+/**
+ * Border colour lets the worker flood JPEG's missing alpha channel with the right colour where
+ * the source PNG has transparent rounded corners.
+ */
+function toWorkerSlots(slots: PrintSlot[], cardsByEntry: Map<string, ScryfallCard>): WorkerSlot[] {
+  return slots.map((slot) => ({
+    imageUrl: slot.imageUrl,
+    borderColor: cardsByEntry.get(slot.entryKey)?.border_color,
+    backImageUrl: slot.backImageUrl,
+  }))
+}
 
 /** Builds the PDF in a worker and hands the finished file to the browser. */
 export function usePdfExport() {
@@ -37,10 +50,7 @@ export function usePdfExport() {
       if (!slots.length || progress) return
       setError(undefined)
       setBuiltFile(null)
-      const workerSlots = slots.map((slot) => ({
-        imageUrl: slot.imageUrl,
-        borderColor: cardsByEntry.get(slot.entryKey)?.border_color,
-      }))
+      const workerSlots = toWorkerSlots(slots, cardsByEntry)
       setProgress({ phase: 'download', done: 0, total: workerSlots.length })
       try {
         const { promise } = generatePdf(workerSlots, options, decklist, setProgress)
@@ -69,12 +79,7 @@ export function usePdfExport() {
       const tab = openPdfTab()
       setError(undefined)
 
-      // Border colour lets the worker flood JPEG's missing alpha channel with the right colour
-      // where the source PNG has transparent rounded corners.
-      const workerSlots = slots.map((slot) => ({
-        imageUrl: slot.imageUrl,
-        borderColor: cardsByEntry.get(slot.entryKey)?.border_color,
-      }))
+      const workerSlots = toWorkerSlots(slots, cardsByEntry)
 
       setProgress({ phase: 'download', done: 0, total: workerSlots.length })
       try {

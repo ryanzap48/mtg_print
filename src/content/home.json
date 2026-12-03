@@ -41,7 +41,11 @@
     },
     {
       "q": "Are double-faced cards handled correctly?",
-      "a": "Yes. A card with a genuine printed back, such as a transforming or modal double-faced card, prints both faces in adjacent slots. Cards that merely have two names, including adventures, sagas and split cards, correctly stay a single card."
+      "a": "Yes. A card with a genuine printed back, such as a transforming or modal double-faced card, prints both faces in adjacent slots, or front and back on the same card when you print double-sided. Cards that merely have two names, including adventures, sagas and split cards, correctly stay a single card."
+    },
+    {
+      "q": "Can I print double-sided cards with a Magic card back?",
+      "a": "Yes. Turn on Double-sided in Print options and every page of fronts is followed by a page of backs, mirrored so each back lands behind its own card. Normal cards get the standard Magic card back, and double-faced cards get their real back face. Choose long-edge or short-edge flipping to match your printer’s two-sided setting, and print one test sheet first, since some printers shift the back by a millimetre or two."
     },
     {
       "q": "Can I print tokens?",

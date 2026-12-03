@@ -52,7 +52,8 @@ export function PrivacyRoute() {
       <List>
         <Li>
           <strong>Scryfall</strong>, your browser requests card data and images directly from{' '}
-          <Code>api.scryfall.com</Code> and <Code>cards.scryfall.io</Code>. Scryfall therefore
+          <Code>api.scryfall.com</Code>, <Code>cards.scryfall.io</Code> and{' '}
+          <Code>backs.scryfall.io</Code>. Scryfall therefore
           receives your IP address and can see which cards you look up. See{' '}
           <Ext href="https://scryfall.com/docs/privacy">Scryfall’s privacy policy</Ext>.
         </Li>

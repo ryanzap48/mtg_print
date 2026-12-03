@@ -7,6 +7,7 @@ interface Props {
   slotCount: number
   pages: number
   doubleFacedCount: number
+  doubleSided: boolean
   onOpenOptions: () => void
   onDownload: () => void
   onShare: () => void
@@ -24,6 +25,7 @@ export function DeckSummary({
   slotCount,
   pages,
   doubleFacedCount,
+  doubleSided,
   onOpenOptions,
   onDownload,
   onShare,
@@ -44,6 +46,7 @@ export function DeckSummary({
           {' '}
           | {totalCopies} cop{totalCopies === 1 ? 'y' : 'ies'} | {slotCount} to print | {pages} page
           {pages === 1 ? '' : 's'} of {perSheet}
+          {doubleSided && ' | double-sided'}
           {doubleFacedCount > 0 && ` | ${doubleFacedCount} double-faced`}
           {skipped > 0 && ` | ${skipped} skipped`}
         </span>

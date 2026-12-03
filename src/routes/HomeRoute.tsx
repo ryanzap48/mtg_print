@@ -67,8 +67,12 @@ export function HomeRoute() {
   }, [printedItems, filter])
 
   const slots = useMemo(
-    () => buildSlots(printedItems.map((i) => ({ entryKey: i.key, qty: i.qty, card: i.card }))),
-    [printedItems],
+    () =>
+      buildSlots(
+        printedItems.map((i) => ({ entryKey: i.key, qty: i.qty, card: i.card })),
+        { doubleSided: options.doubleSided },
+      ),
+    [printedItems, options.doubleSided],
   )
   const totalCopies = useMemo(
     () => printedItems.reduce((sum, i) => sum + i.qty, 0),
@@ -94,7 +98,8 @@ export function HomeRoute() {
   useDeckWarmup(useMemo(() => printedItems.map((i) => i.card), [printedItems]))
 
   const geo = pageGeometry(options.paper, options.gapMm)
-  const pages = pageCount(slots.length, geo.perSheet)
+  // Double-sided adds a page of backs behind every page of fronts.
+  const pages = pageCount(slots.length, geo.perSheet) * (options.doubleSided ? 2 : 1)
   const doubleFacedCount = printedItems.filter((i) => isDoubleFaced(i.card)).length
   const hasResults = Boolean(deck.items?.length)
   const error = deck.error ?? exportError
@@ -148,6 +153,7 @@ export function HomeRoute() {
             slotCount={slots.length}
             pages={pages}
             doubleFacedCount={doubleFacedCount}
+            doubleSided={options.doubleSided}
             onOpenOptions={() => setOptionsOpen(true)}
             onDownload={download}
             onShare={share}

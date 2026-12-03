@@ -10,6 +10,8 @@ export interface WorkerSlot {
   imageUrl: string
   /** Used to flood JPEG's missing alpha channel where the PNG has transparent corners. */
   borderColor?: string
+  /** Printed on the reverse of the sheet when double-sided printing is on. */
+  backImageUrl?: string
 }
 
 export interface GenerateRequest {
@@ -81,8 +83,13 @@ async function generate({
   // The same artwork is often needed many times (4x a basic land, a repeated staple).
   // Downloading and embedding each unique URL once and drawing it N times keeps both the
   // network cost and the PDF size proportional to distinct art rather than to card count.
+  // Backs share the same pipeline: the standard card back is one URL however many cards use it.
   const imageUrls = slots.map((s) => s.imageUrl)
-  const uniqueUrls = [...new Set(imageUrls)]
+  const backUrls = options.doubleSided ? slots.map((s) => s.backImageUrl) : undefined
+  const uniqueUrls = [
+    ...new Set([...imageUrls, ...(backUrls ?? []).filter((u): u is string => Boolean(u))]),
+  ]
+  // The standard back has no entry here, so toJpeg floods its corners black, which is right.
   const borderByUrl = new Map(slots.map((s) => [s.imageUrl, s.borderColor]))
 
   const encoded = new Map<string, { data: Uint8Array; kind: 'png' | 'jpeg' }>()
@@ -118,9 +125,15 @@ async function generate({
   }
 
   const perSheet = pageGeometry(options.paper, options.gapMm).perSheet
-  post({ type: 'progress', phase: 'draw', done: 0, total: Math.ceil(imageUrls.length / perSheet) })
-  const pages = composeSheet(pdf, imageUrls, images, options, (done, total) =>
-    post({ type: 'progress', phase: 'draw', done, total }),
+  const sheets = Math.ceil(imageUrls.length / perSheet)
+  post({ type: 'progress', phase: 'draw', done: 0, total: sheets * (backUrls ? 2 : 1) })
+  const pages = composeSheet(
+    pdf,
+    imageUrls,
+    images,
+    options,
+    (done, total) => post({ type: 'progress', phase: 'draw', done, total }),
+    backUrls,
   )
 
   if (options.printDecklist && decklist.length) {

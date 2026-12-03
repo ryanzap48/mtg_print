@@ -1,9 +1,10 @@
-import { rgb } from '@cantoo/pdf-lib'
+import { degrees, rgb } from '@cantoo/pdf-lib'
 import {
   BLEED_SCALE,
   CARD_H_PT,
   CARD_W_PT,
   MM_TO_PT,
+  backCellIndex,
   cellOrigin,
   pageGeometry,
   type PageGeometry,
@@ -17,7 +18,16 @@ const BLACK = rgb(0, 0, 0)
 
 /** Structural subset of pdf-lib's types, so this module stays testable and import-light. */
 interface DrawablePage {
-  drawImage(image: unknown, opts: { x: number; y: number; width: number; height: number }): void
+  drawImage(
+    image: unknown,
+    opts: {
+      x: number
+      y: number
+      width: number
+      height: number
+      rotate?: ReturnType<typeof degrees>
+    },
+  ): void
   drawRectangle(opts: {
     x: number
     y: number
@@ -42,6 +52,9 @@ interface Doc {
  *
  * `images` maps an image URL to its embedded PDF image; a missing entry leaves the cell blank
  * rather than shifting every later card into the wrong slot.
+ *
+ * With `options.doubleSided` and `backUrls` (parallel to `imageUrls`), every page of fronts is
+ * followed by a page of backs, each placed where a duplex printer lands it behind its front.
  */
 export function composeSheet(
   pdf: Doc,
@@ -49,47 +62,76 @@ export function composeSheet(
   images: Map<string, unknown>,
   options: PrintOptions,
   onPage?: (done: number, total: number) => void,
+  backUrls?: (string | undefined)[],
 ): number {
   const geo = pageGeometry(options.paper, options.gapMm)
-  const pages = Math.ceil(imageUrls.length / geo.perSheet)
+  const sheets = Math.ceil(imageUrls.length / geo.perSheet)
+  const duplex = options.doubleSided && Boolean(backUrls)
+  const pages = sheets * (duplex ? 2 : 1)
+  let done = 0
 
-  for (let p = 0; p < pages; p++) {
+  for (let p = 0; p < sheets; p++) {
+    const first = p * geo.perSheet
     const page = pdf.addPage([geo.pageW, geo.pageH])
-    const pageUrls = imageUrls.slice(p * geo.perSheet, (p + 1) * geo.perSheet)
-
-    pageUrls.forEach((url, i) => {
+    imageUrls.slice(first, first + geo.perSheet).forEach((url, i) => {
       const image = images.get(url)
-      if (!image) return
-      const { x, y } = cellOrigin(geo, i)
-
-      // Scryfall art has transparent rounded corners. Painting the cell black first makes a
-      // straight cut look like a black-bordered card instead of showing paper white.
-      if (options.blackCorners) {
-        page.drawRectangle({ x, y, width: CARD_W_PT, height: CARD_H_PT, color: BLACK })
-      }
-
-      if (options.bleed) {
-        const w = CARD_W_PT * BLEED_SCALE
-        const h = CARD_H_PT * BLEED_SCALE
-        page.drawImage(image, {
-          x: x - (w - CARD_W_PT) / 2,
-          y: y - (h - CARD_H_PT) / 2,
-          width: w,
-          height: h,
-        })
-      } else {
-        page.drawImage(image, { x, y, width: CARD_W_PT, height: CARD_H_PT })
-      }
+      if (image) drawCard(page, image, cellOrigin(geo, i), options, false)
     })
-
     // Guides go on top of the artwork. With no gap every interior grid line lies exactly on a
     // shared card edge, so drawn underneath it would be completely hidden by the cards.
     if (options.cutMarks !== 'none') drawCutMarks(page, geo, options.cutMarks)
+    onPage?.(++done, pages)
 
-    onPage?.(p + 1, pages)
+    if (!duplex) continue
+    const back = pdf.addPage([geo.pageW, geo.pageH])
+    // Short-edge flipping turns the sheet top over bottom, so the art is drawn upside down to
+    // read upright once the cut card is turned over sideways like a real one.
+    const rotate = options.flipEdge === 'short'
+    backUrls!.slice(first, first + geo.perSheet).forEach((url, i) => {
+      const image = url ? images.get(url) : undefined
+      if (image) {
+        drawCard(back, image, cellOrigin(geo, backCellIndex(geo, i, options.flipEdge)), options, rotate)
+      }
+    })
+    // The guides are symmetric about the page centre, so they line up on both sides.
+    if (options.cutMarks !== 'none') drawCutMarks(back, geo, options.cutMarks)
+    onPage?.(++done, pages)
   }
 
   return pages
+}
+
+function drawCard(
+  page: DrawablePage,
+  image: unknown,
+  { x, y }: { x: number; y: number },
+  options: PrintOptions,
+  rotate180: boolean,
+) {
+  // Scryfall art has transparent rounded corners. Painting the cell black first makes a
+  // straight cut look like a black-bordered card instead of showing paper white.
+  if (options.blackCorners) {
+    page.drawRectangle({ x, y, width: CARD_W_PT, height: CARD_H_PT, color: BLACK })
+  }
+
+  const scale = options.bleed ? BLEED_SCALE : 1
+  const width = CARD_W_PT * scale
+  const height = CARD_H_PT * scale
+  const left = x - (width - CARD_W_PT) / 2
+  const bottom = y - (height - CARD_H_PT) / 2
+
+  if (rotate180) {
+    // pdf-lib rotates about the given origin, so start from the opposite corner.
+    page.drawImage(image, {
+      x: left + width,
+      y: bottom + height,
+      width,
+      height,
+      rotate: degrees(180),
+    })
+  } else {
+    page.drawImage(image, { x: left, y: bottom, width, height })
+  }
 }
 
 /**
